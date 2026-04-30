@@ -82,7 +82,7 @@
         color: #cbd5f5;
       }
 
-      /* 🔥 FULL SCREEN MODAL */
+      /* MODAL */
       .modal {
         display: none;
         position: fixed;
@@ -90,17 +90,40 @@
         left: 0;
         width: 100%;
         height: 100%;
-        background: rgba(0, 0, 0, 0.9);
+        background: rgba(0, 0, 0, 0.92);
         justify-content: center;
         align-items: center;
+        flex-direction: column;
         z-index: 999;
       }
 
       .modal img {
         max-width: 90%;
-        max-height: 90%;
+        max-height: 80%;
         border-radius: 10px;
-        box-shadow: 0 0 20px black;
+      }
+
+      .btn-group {
+        margin-top: 15px;
+      }
+
+      .btn-group button {
+        margin: 5px;
+        padding: 10px 15px;
+        border: none;
+        border-radius: 5px;
+        font-weight: bold;
+        cursor: pointer;
+      }
+
+      .download-btn {
+        background: #22c55e;
+        color: white;
+      }
+
+      .close-btn {
+        background: #ef4444;
+        color: white;
       }
     </style>
   </head>
@@ -114,14 +137,23 @@
 
     <div id="images"></div>
 
-    <!-- 🔥 MODAL -->
-    <div class="modal" id="modal" onclick="closeModal()">
+    <!-- MODAL -->
+    <div class="modal" id="modal" onclick="outsideClick(event)">
       <img id="modalImg" />
+
+      <div class="btn-group">
+        <button class="download-btn" onclick="downloadImage()">
+          ⬇ Download HD
+        </button>
+        <button class="close-btn" onclick="closeModal()">✖ Close</button>
+      </div>
     </div>
 
     <script>
       const API_KEY =
-        "2F1lhO9CDI8MGXAcaRmgf9REz8RuyHo5sJGGXAEGtlnjWGQttlUBXizh";
+        "2F1lhO9CDI8MGXAcaRmgf9REz8RuyHo5sJGGXAEGtlnjWGQttlUBXizh"; // 🔑 add key here
+
+      let currentImage = "";
 
       async function searchImages() {
         const query = document.getElementById("searchInput").value;
@@ -134,44 +166,71 @@
 
         container.innerHTML = "Loading...";
 
-        try {
-          const res = await fetch(
-            `https://api.pexels.com/v1/search?query=${query}&per_page=12`,
-            {
-              headers: {
-                Authorization: API_KEY,
-              },
+        const res = await fetch(
+          `https://api.pexels.com/v1/search?query=${query}&per_page=12`,
+          {
+            headers: {
+              Authorization: API_KEY,
             },
-          );
+          },
+        );
 
-          const data = await res.json();
-          container.innerHTML = "";
+        const data = await res.json();
+        container.innerHTML = "";
 
-          data.photos.forEach((photo) => {
-            const div = document.createElement("div");
-            div.className = "img-box";
+        data.photos.forEach((photo) => {
+          const div = document.createElement("div");
+          div.className = "img-box";
 
-            div.innerHTML = `
-            <img src="${photo.src.medium}" onclick="openModal('${photo.src.large2x}')">
-            <p class="title">${photo.photographer}</p>
-          `;
+          div.innerHTML = `
+          <img src="${photo.src.medium}" onclick="openModal('${photo.src.large2x}')">
+          <p class="title">${photo.photographer}</p>
+        `;
 
-            container.appendChild(div);
-          });
-        } catch (error) {
-          container.innerHTML = "Error loading images!";
+          container.appendChild(div);
+        });
+      }
+
+      // OPEN MODAL
+      function openModal(imgUrl) {
+        currentImage = imgUrl;
+        document.getElementById("modalImg").src = imgUrl;
+        document.getElementById("modal").style.display = "flex";
+      }
+
+      // CLOSE MODAL
+      function closeModal() {
+        document.getElementById("modal").style.display = "none";
+      }
+
+      // OUTSIDE CLICK CLOSE
+      function outsideClick(e) {
+        if (e.target.id === "modal") {
+          closeModal();
         }
       }
 
-      // 🔥 OPEN MODAL (HD IMAGE)
-      function openModal(imgUrl) {
-        document.getElementById("modal").style.display = "flex";
-        document.getElementById("modalImg").src = imgUrl;
-      }
+      // 🔥 FORCE DOWNLOAD HD IMAGE
+      function downloadImage() {
+        fetch(currentImage)
+          .then((res) => res.blob())
+          .then((blob) => {
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement("a");
 
-      // 🔥 CLOSE MODAL
-      function closeModal() {
-        document.getElementById("modal").style.display = "none";
+            link.href = url;
+            link.download = "hd-image.jpg";
+
+            document.body.appendChild(link);
+            link.click();
+
+            document.body.removeChild(link);
+            window.URL.revokeObjectURL(url);
+          })
+          .catch((err) => {
+            alert("Download failed!");
+            console.error(err);
+          });
       }
     </script>
   </body>
